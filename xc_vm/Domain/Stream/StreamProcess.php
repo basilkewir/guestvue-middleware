@@ -694,7 +694,11 @@ class StreamProcess {
 		$rMap = '';
 		$rGenPTS = '';
 		$rReadNative = '';
+		$rHlsInputOptions = '';
 		$rSleepTime = 0;
+		$rIsHlsInput = is_string($rSource)
+			&& preg_match('#^https?://#i', $rSource)
+			&& (bool) preg_match('~\.m3u8(?:[?#].*)?$~i', $rSource);
 		if (empty($rStream['stream_info']['custom_ffmpeg'])) {
 			if ($rLoopback) {
 				$rOptions = '{FETCH_OPTIONS}';
@@ -734,6 +738,22 @@ class StreamProcess {
 				$rReadNative = '';
 			}
 
+			if ($rIsHlsInput) {
+				// FFmpeg 4.x's HLS demuxer intermittently holds a persistent HTTP
+				// connection open and then misses playlist updates, producing the
+				// 12s-play/6s-freeze cycle. Use the bundled modern demuxer, disable
+				// connection reuse, and keep a larger client buffer.
+				if (is_executable(FFMPEG_BIN_71)) {
+					$rFFMPEG_CPU = FFMPEG_BIN_71;
+					$rFFMPEG_GPU = FFMPEG_BIN_71;
+				}
+				$rGenPTS = '-fflags +genpts';
+				$rReadNative = '-re';
+				$rHlsInputOptions = '-http_persistent 0 -live_start_index -3 ';
+				$rSegmentSettings['seg_list_size'] = max(18, (int) $rSegmentSettings['seg_list_size']);
+				$rSegmentSettings['seg_delete_threshold'] = max(12, (int) $rSegmentSettings['seg_delete_threshold']);
+			}
+
 			if (!$rStream['server_info']['parent_id'] && $rStream['stream_info']['enable_transcode'] == 1 && $rStream['stream_info']['type_key'] != 'created_live') {
 				if ($rStream['stream_info']['transcode_profile_id'] == -1) {
 					$rStream['stream_info']['transcode_attributes'] = array_merge(StreamUtils::getArguments($rStream['stream_arguments'], $rProtocol, 'transcode'), json_decode((string) $rStream['stream_info']['transcode_attributes'], true) ?: array());
@@ -744,7 +764,7 @@ class StreamProcess {
 				$rStream['stream_info']['transcode_attributes'] = array();
 			}
 
-			$rFFMPEG = ((isset($rStream['stream_info']['transcode_attributes']['gpu']) ? $rFFMPEG_GPU : $rFFMPEG_CPU)) . ' -y -nostdin -hide_banner -loglevel ' . (($rSettings['ffmpeg_warnings'] ? 'warning' : 'error')) . ' -err_detect ignore_err -thread_queue_size 1024 ' . $rOptions . ' {GEN_PTS} {READ_NATIVE} ' . $rLLODInputFlags . '-probesize ' . $rProbesize . ' -analyzeduration ' . $rAnalyseDuration . ' -progress "' . $rProgressFile . '" {CONCAT} -i {STREAM_SOURCE} {LOGO} -max_muxing_queue_size 1024 ';
+			$rFFMPEG = ((isset($rStream['stream_info']['transcode_attributes']['gpu']) ? $rFFMPEG_GPU : $rFFMPEG_CPU)) . ' -y -nostdin -hide_banner -loglevel ' . (($rSettings['ffmpeg_warnings'] ? 'warning' : 'error')) . ' -err_detect ignore_err -thread_queue_size 1024 ' . $rOptions . ' {GEN_PTS} {READ_NATIVE} ' . $rHlsInputOptions . $rLLODInputFlags . '-probesize ' . $rProbesize . ' -analyzeduration ' . $rAnalyseDuration . ' -progress "' . $rProgressFile . '" {CONCAT} -i {STREAM_SOURCE} {LOGO} -max_muxing_queue_size 1024 ';
 
 			self::applyDefaultCopyCodecs($rStream['stream_info']['transcode_attributes']);
 
