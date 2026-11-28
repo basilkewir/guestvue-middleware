@@ -126,6 +126,12 @@ or inactive it stops the HMS/middleware containers and writes
 `/opt/hotel-stack/LICENSE_RENEWAL_REQUIRED`. Renew the license and run
 `sudo systemctl start hotel-license-guard.service` to restart the stacks.
 
+## PHP-FPM reliability tuning
+
+Run `sudo deploy/tune-php-fpm.sh` after installation. It raises the PHP-FPM
+worker pool and sets a 60-second hard request timeout so a stalled HLS segment
+request cannot consume every worker and make the playlist stop responding.
+
 ## Reference files (`deploy/`)
 
 `deploy/xc_vm.service`, `deploy/crontab.xc_vm` and `deploy/crontab.root` are the
