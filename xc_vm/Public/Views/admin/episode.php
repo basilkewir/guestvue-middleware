@@ -1016,7 +1016,37 @@ renderUnifiedLayoutFooter('admin'); ?>
 	<?php endif; ?>
 </script>
 <script src="assets/js/listings.js"></script>
-	<script src="assets/js/media-upload.js?v=20261002"></script>
+	<script src="assets/js/media-upload.js?v=20261128"></script>
+	<script>
+	(function () {
+		function bootUploader() {
+			if (window.GuestVueMediaUploadReady) return;
+			var status = document.getElementById('media_upload_status');
+			var script = document.createElement('script');
+			script.src = 'assets/js/media-upload.js?v=20261128&r=' + Date.now();
+			script.onload = function () {
+				if (!window.GuestVueMediaUploadReady && status) {
+					status.style.display = '';
+					status.className = 'text-danger d-block mt-1';
+					status.textContent = 'Uploader failed to initialize. Refresh the page and try again.';
+				}
+			};
+			script.onerror = function () {
+				if (status) {
+					status.style.display = '';
+					status.className = 'text-danger d-block mt-1';
+					status.textContent = 'Uploader could not load. Check your connection and refresh.';
+				}
+			};
+			document.head.appendChild(script);
+		}
+		if (document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', bootUploader);
+		} else {
+			bootUploader();
+		}
+	})();
+	</script>
 </body>
 
 </html>

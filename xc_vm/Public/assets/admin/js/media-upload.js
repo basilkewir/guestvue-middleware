@@ -245,22 +245,38 @@
         var status = document.getElementById('media_upload_status');
         if (!input || !label || !progress || !bar || !status) return 'widget markup incomplete';
 
-        var els = {
-            input: input,
-            label: label,
-            progress: progress,
-            bar: bar,
-            status: status,
-            busy: false
-        };
+        // Use delegated change handling. The wizard/plugins may replace the
+        // file input while navigating tabs; a listener attached to the old
+        // node would silently stop working even though the script loaded.
+        if (!document.documentElement.getAttribute('data-media-upload-listener')) {
+            document.addEventListener('change', function (event) {
+                var changed = event.target;
+                if (!changed || changed.id !== 'media_upload_file') return;
+                var file = changed.files && changed.files[0];
+                if (!file) return;
 
-        input.addEventListener('change', function () {
-            var f = input.files && input.files[0];
-            if (!f) return;
-            label.textContent = f.name + ' (' + fmtSize(f.size) + ')';
-            startUpload(f, els, input);
-        });
+                var currentLabel = document.getElementById('media_upload_label');
+                var currentProgress = document.getElementById('media_upload_progress');
+                var currentBar = currentProgress ? currentProgress.querySelector('.progress-bar') : null;
+                var currentStatus = document.getElementById('media_upload_status');
+                if (!currentLabel || !currentProgress || !currentBar || !currentStatus) return;
+
+                currentLabel.textContent = file.name + ' (' + fmtSize(file.size) + ')';
+                startUpload(file, {
+                    input: changed,
+                    label: currentLabel,
+                    progress: currentProgress,
+                    bar: currentBar,
+                    status: currentStatus,
+                    busy: false
+                }, changed);
+            });
+            document.documentElement.setAttribute('data-media-upload-listener', '1');
+        }
+
         widget.setAttribute('data-media-upload-bound', '1');
+        window.GuestVueMediaUploadReady = true;
+        window.GuestVueMediaUploadVersion = '20261128';
 
         console.info('[media-upload] bound to widget on', src.id);
         return null;
