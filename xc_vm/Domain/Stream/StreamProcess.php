@@ -749,7 +749,7 @@ class StreamProcess {
 				}
 				$rGenPTS = '-fflags +genpts';
 				$rReadNative = '-re';
-				$rHlsInputOptions = '-http_persistent 0 -live_start_index -3 ';
+				$rHlsInputOptions = '-http_persistent 0 -live_start_index -3 -extension_picky 0 ';
 				$rSegmentSettings['seg_list_size'] = max(18, (int) $rSegmentSettings['seg_list_size']);
 				$rSegmentSettings['seg_delete_threshold'] = max(12, (int) $rSegmentSettings['seg_delete_threshold']);
 			}
@@ -1331,6 +1331,16 @@ class StreamProcess {
 					$rProtocol = strtolower(substr($rStreamSource, 0, strpos($rStreamSource, '://')));
 					$rProbeOptions = implode(' ', StreamUtils::getArguments($rProbeArguments, $rProtocol, 'fetch'));
 					$rFetchOptions = implode(' ', StreamUtils::getArguments($rStream['stream_arguments'], $rProtocol, 'fetch'));
+
+					// Some Xtream providers advertise extensionless /hls/<token>
+					// segments. FFmpeg rejects them unless extension filtering is
+					// disabled, which makes healthy channels appear "source down".
+					if (preg_match('~\.m3u8(?:[?#].*)?$~i', $rStreamSource)) {
+						$rProbeOptions .= ' -extension_picky 0';
+						if (is_executable(FFPROBE_BIN_71)) {
+							$rFFProbee = str_replace($rFFPROBE, FFPROBE_BIN_71, $rFFProbee);
+						}
+					}
 
 					$rSkipFFProbe = self::hasSkipFFProbe($rStream['stream_arguments']);
 
