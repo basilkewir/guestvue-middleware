@@ -1,0 +1,9 @@
+[Unit]
+Description=Validate HMS and IPTV middleware licenses
+After=docker.service hotel-mysql.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hotel-license-guard
+Nice=10

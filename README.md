@@ -26,6 +26,9 @@ overwritten by accident.
 
 * Fresh Linux server: Ubuntu 20.04/22.04/24.04, Debian 11/12/13, or
   Rocky/Alma/RHEL 8/9, CentOS 7/8
+* PHP 8.1 with the XC_VM extensions (`xcvm_core.so` and ionCube are built for
+  PHP 8.1). The panel deliberately uses `/usr/bin/php8.1`, not the incompatible
+  bundled PHP 8.3 runtime.
 * Root access
 * Outbound internet (apt/dnf packages, MariaDB repo, GeoIP + proxy fetch)
 * The bundled runtime binaries under `xc_vm/bin/` (php, nginx, nginx_rtmp, redis,
@@ -99,6 +102,29 @@ Excluded on purpose:
   installation can create its first account as any role
 * Modules updated in place: `watch` 1.0.5, `plex` 1.0.3 (archives under
   `modules_archives/`)
+* Stable native runtime: system PHP 8.1, detached ffmpeg processes, no
+  self-restart during startup, and `root_signals`/automatic update crons
+  disabled so they cannot interrupt live streams
+* `deploy/hotel-license-guard.*` stops the HMS and IPTV middleware containers
+  when either license is expired or inactive, leaves a renewal marker, and
+  restarts those containers after a valid license is restored
+
+## License expiry guard
+
+Install the guard on the Docker host after deploying HMS and the middleware:
+
+```bash
+sudo install -m 0755 deploy/hotel-license-guard.sh /usr/local/sbin/hotel-license-guard
+sudo install -m 0644 deploy/hotel-license-guard.service /etc/systemd/system/
+sudo install -m 0644 deploy/hotel-license-guard.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now hotel-license-guard.timer
+```
+
+It checks both license tables every five minutes. If either license is expired
+or inactive it stops the HMS/middleware containers and writes
+`/opt/hotel-stack/LICENSE_RENEWAL_REQUIRED`. Renew the license and run
+`sudo systemctl start hotel-license-guard.service` to restart the stacks.
 
 ## Reference files (`deploy/`)
 

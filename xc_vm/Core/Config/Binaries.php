@@ -16,7 +16,7 @@ use XcVm\Core\Util\GeoIP;
  */
 
 // ── PHP & утилиты ─────────────────────────────────────────────
-define('PHP_BIN',     BIN_PATH . 'php/bin/php');
+define('PHP_BIN',     '/usr/bin/php8.1');
 define('YOUTUBE_BIN', BIN_PATH . 'yt-dlp');
 define('FFMPEG_FONT', BIN_PATH . 'free-sans.ttf');
 

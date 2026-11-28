@@ -1091,7 +1091,8 @@ class StreamProcess {
 					$rFFMPEG = str_replace(array('{GPU}', '{INPUT_CODEC}', '{LOGO}', '{FETCH_OPTIONS}', '{STREAM_SOURCE}', '{READ_NATIVE}'), array($rGPUOptions, $rInputCodec, $rLogoOptions, (empty($rFetchOptions) ? '' : $rFetchOptions), escapeshellarg($rMoviePath), (empty($rStream['stream_info']['custom_ffmpeg']) ? $rReadNative : '')), $rFFMPEG);
 				}
 
-				shell_exec($rFFMPEG);
+				// Detach ffmpeg from the short-lived monitor so it survives monitor exit.
+				shell_exec('nohup ' . $rFFMPEG);
 				file_put_contents(VOD_PATH . $rStreamID . '_.ffmpeg', $rFFMPEG);
 				$rPID = intval(file_get_contents(VOD_PATH . $rStreamID . '_.pid'));
 				$db->query('UPDATE `streams_servers` SET `to_analyze` = 1,`stream_started` = ?,`stream_status` = 0,`pid` = ? WHERE `stream_id` = ? AND `server_id` = ?', time(), $rPID, $rStreamID, SERVER_ID);
@@ -1422,7 +1423,8 @@ class StreamProcess {
 						'ffmpegCpu' => $rFFMPEG_CPU, 'ffmpegGpu' => $rFFMPEG_GPU,
 					));
 
-				shell_exec($rFFMPEG);
+				// Detach ffmpeg from the short-lived monitor so it survives monitor exit.
+				shell_exec('nohup ' . $rFFMPEG);
 				file_put_contents(STREAMS_PATH . $rStreamID . '_.ffmpeg', $rFFMPEG);
 				self::writeStreamKeyIv($rStreamID);
 

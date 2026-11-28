@@ -3,6 +3,7 @@
 namespace XcVm\Cli\Commands;
 
 use XcVm\Cli\CommandInterface;
+use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Database\MigrationRunner;
 use XcVm\Core\Module\ModuleLoader;
 use XcVm\Infrastructure\Bootstrap\StreamingRequestBootstrap;
@@ -98,7 +99,8 @@ class StatusCommand implements CommandInterface {
 
 		if ($rReload) {
 			exec('sudo -u xc_vm ' . MAIN_HOME . 'bin/nginx/sbin/nginx -s reload');
-			exec('sudo service xc_vm restart');
+			// Do not restart the systemd unit from inside its own startup:
+			// that creates a restart loop and kills live streams.
 		}
 
 		$this->installRootCrontab();
@@ -106,7 +108,9 @@ class StatusCommand implements CommandInterface {
 		$this->removeInitScript();
 
 		if ($rServers[SERVER_ID]['is_main']) {
-			$this->broadcastUpdateBinaries($db, $rServers);
+			if (SettingsManager::getAll()['auto_update_lbs']) {
+				$this->broadcastUpdateBinaries($db, $rServers);
+			}
 			$this->configureRedis($db, $rServers);
 		}
 
@@ -188,7 +192,8 @@ class StatusCommand implements CommandInterface {
 	private function installRootCrontab(): void {
 		$rCrons = array();
 
-		$rCrons[] = '* * * * * ' . PHP_BIN . ' ' . MAIN_HOME . 'console.php cron:root_signals # \XC_VM';
+		// root_signals disabled: its set_port/set_services handlers restart the
+		// systemd unit and kill live streams on this single-server installation.
 		if (file_exists(MAIN_HOME . 'Cli/CronJobs/RootMysqlCronJob.php')) {
 			$rCrons[] = '* * * * * ' . PHP_BIN . ' ' . MAIN_HOME . 'console.php cron:root_mysql # \XC_VM';
 		}

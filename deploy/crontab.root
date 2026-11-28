@@ -1,3 +1,4 @@
-* * * * * /home/xc_vm/bin/php/bin/php /home/xc_vm/console.php cron:root_signals # \XC_VM
-* * * * * /home/xc_vm/bin/php/bin/php /home/xc_vm/console.php cron:root_mysql # \XC_VM
-17 3 * * * sudo -u xc_vm /home/xc_vm/bin/php/bin/php /home/xc_vm/console.php cron:module_licenses # \XC_VM
+# GuestVue root crontab. root_signals is intentionally disabled because its
+# set_port/set_services handlers restart the systemd unit during live streams.
+* * * * * /usr/bin/php8.1 /home/xc_vm/console.php cron:root_mysql # GuestVue
+17 3 * * * sudo -u xc_vm /usr/bin/php8.1 /home/xc_vm/console.php cron:module_licenses # GuestVue

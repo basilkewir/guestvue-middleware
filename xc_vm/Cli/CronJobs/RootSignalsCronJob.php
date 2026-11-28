@@ -531,6 +531,9 @@ class RootSignalsCronJob implements CommandInterface {
                             shell_exec('sudo ' . PHP_BIN . ' ' . MAIN_HOME . 'console.php certbot "' . base64_encode(json_encode($rData)) . '" 2>&1 &');
                             break;
                         case 'update_binaries':
+                            if (!SettingsManager::getAll()['auto_update_lbs']) {
+                                break;
+                            }
                             echo 'Updating binaries...' . "\n";
                             $db->query("INSERT INTO `mysql_syslog`(`server_id`, `type`, `error`, `username`, `ip`, `database`, `date`) VALUES(?, 'BINARIES', 'Updating \XC_VM binaries from \XC_VM server...', 'root', 'localhost', NULL, ?);", SERVER_ID, time());
                             shell_exec('sudo ' . PHP_BIN . ' ' . MAIN_HOME . 'console.php binaries 2>&1 &');
@@ -546,6 +549,9 @@ class RootSignalsCronJob implements CommandInterface {
                             shell_exec('sudo ' . PHP_BIN . ' ' . MAIN_HOME . 'console.php module:delete "' . base64_encode(json_encode($rData)) . '" 2>&1 &');
                             break;
                         case 'update':
+                            if (!SettingsManager::getAll()['auto_update_lbs']) {
+                                break;
+                            }
                             echo 'Updating...' . "\n";
                             $db->query("INSERT INTO `mysql_syslog`(`server_id`, `type`, `error`, `username`, `ip`, `database`, `date`) VALUES(?, 'UPDATE', 'Updating \XC_VM...', 'root', 'localhost', NULL, ?);", SERVER_ID, time());
                             shell_exec('sudo ' . PHP_BIN . ' ' . MAIN_HOME . 'console.php update update 2>&1 &');

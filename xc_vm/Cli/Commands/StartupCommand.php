@@ -89,7 +89,7 @@ class StartupCommand implements CommandInterface {
 
 	private function installRootCrontab(): void {
 		$rCrons = array();
-		$rCrons[] = '* * * * * ' . PHP_BIN . ' ' . MAIN_HOME . 'console.php cron:root_signals # \XC_VM';
+		// root_signals disabled: it restarts the service and kills live streams.
 		if (file_exists(MAIN_HOME . 'Cli/CronJobs/RootMysqlCronJob.php')) {
 			$rCrons[] = '* * * * * ' . PHP_BIN . ' ' . MAIN_HOME . 'console.php cron:root_mysql # \XC_VM';
 		}
