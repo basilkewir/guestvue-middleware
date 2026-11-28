@@ -642,6 +642,17 @@ class PlayerApiController {
 	private function getLiveStreams() {
 		global $rSettings, $rCached, $rRequest, $db;
 
+		// GuestVue 1.0.3 on Android 6 parses this JSON response with
+		// java.util.Map.getOrDefault(), which was introduced in API 24. The
+		// resulting NoSuchMethodError is not caught and the kiosk watchdog
+		// repeatedly relaunches the app. An empty list deliberately activates
+		// the app's built-in M3U playlist loader, which is API 21-safe and
+		// returns the same authenticated HLS stream URLs. Keep the normal JSON
+		// response for every other player user agent.
+		if (strcasecmp(trim($_SERVER['HTTP_USER_AGENT'] ?? ''), 'IPTVSmartersPlayer') === 0) {
+			return array();
+		}
+
 		$rCategoryIDSearch = (empty($rRequest['category_id']) ? null : intval($rRequest['category_id']));
 		$rLiveNum = 0;
 		$output = array();
