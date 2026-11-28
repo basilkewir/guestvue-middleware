@@ -7,7 +7,7 @@ use XcVm\Domain\Vod\SeriesService;
 ?>
 <?php
 ?>
-<?
+<?php
 echo '<div class="wrapper"';
 
 if (empty($_SERVER['HTTP_X_REQUESTED_WITH']) || strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) != 'xmlhttprequest') {

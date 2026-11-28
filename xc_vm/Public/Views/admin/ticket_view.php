@@ -1,4 +1,4 @@
-<?
+<?php
 
 echo '<div class="wrapper boxed-layout-ext"';
 
